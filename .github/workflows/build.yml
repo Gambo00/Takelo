@@ -1,0 +1,53 @@
+# GitHub builds Takelo.exe from the public source code. For a version tag (v0.1.0) the result becomes
+# a release, so the file people download is never one from somebody's own computer.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test
+        shell: powershell
+        run: .\build.ps1 -Test
+
+      - name: Show the checksum
+        shell: powershell
+        run: |
+          $hash = (Get-FileHash build\Takelo.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Takelo.exe" | Out-File build\Takelo.exe.sha256 -Encoding ascii
+          Get-Content build\Takelo.exe.sha256
+
+      - name: Certify that this file comes from this source code
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: build/Takelo.exe
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Item build\Takelo.exe).VersionInfo.FileVersion
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME, but the program says $version." }
+          $hash = (Get-Content build\Takelo.exe.sha256).Split(' ')[0]
+          $notes = "Download **Takelo.exe** and start it. Nothing to install.`n`nGitHub built this file from the source code of this version. SHA-256: ``$hash``"
+          $notes | Out-File build\notes.md -Encoding ascii
+          gh release create $env:GITHUB_REF_NAME build/Takelo.exe build/Takelo.exe.sha256 --title "Takelo $version" --notes-file build/notes.md
+          if ($LASTEXITCODE) { throw 'The release failed.' }
