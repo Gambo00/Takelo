@@ -314,6 +314,8 @@ fn pictures_of_the_window() {
     let usual = (1164, 762);
     app.selected = Some(title);
     app.clip_part = 0.62;
+    // The numbers that were measured with the finished program; those of this test would be wrong.
+    (app.load.2, app.load.3) = (0.6, 21 << 20);
     shot(&mut app, "white", usual, 96.0);
     e.edit(|p| p.theme = "dark".into());
     app.selected = None;
@@ -324,6 +326,7 @@ fn pictures_of_the_window() {
     e.edit(|p| (p.folder, p.mic.on) = (dir.0.to_str().unwrap().into(), true));
     app.overlay = Overlay::None;
     e.record.store(true, Relaxed);
+    (app.load.2, app.load.3) = (0.9, 35 << 20);
     app.stats = crate::engine::Stats { recording: true, seconds: 754.0, bytes: 412 << 20, clip: 21.0, encoder: "NVIDIA H.264".into(), ..Default::default() };
     {
         // Halfway through turning over

@@ -100,7 +100,8 @@ pub struct App {
     later: Vec<Later>,
     last: Instant,
     pub stats: Stats,
-    load: (Instant, u64, f32, u64),
+    /// When it was measured, work until then, processor use in percent, memory in bytes.
+    pub load: (Instant, u64, f32, u64),
     free: Option<u64>,
     foreground: bool,
 }
